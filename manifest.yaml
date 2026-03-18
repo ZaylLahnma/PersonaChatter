@@ -1,0 +1,98 @@
+apiVersion: v1
+kind: Plugin
+metadata:
+  author: ZaylLahnma
+  name: PersonaChatter
+  repository: ''
+  version: 0.1.0
+  description:
+    en_US: 'Sneak a pseudo-human into the group chat! A QQ group chat plugin that imitates human behavior, with anthropomorphic decision-making and fuzzy memory.'
+    zh_Hans: '偷偷把一个伪人塞进群里！一个模仿人类行为的QQ群聊天插件，具有拟人化决策和模糊记忆。'
+  label:
+    en_US: PersonaChatter
+    zh_Hans: PersonaChatter
+  icon: assets/icon.svg  # replace in assets/icon.svg
+spec:
+  config:
+    - name: cheap_model
+      type: llm-model-selector
+      label:
+        zh_Hans: 过滤与总结模型 (小模型)
+        en_US: Filtering & Summary Model
+      description:
+        zh_Hans: 用于判断是否回复以及总结记忆，推荐使用反应较快的模型。
+        en_US: For determining whether to reply and summarizing memories.
+      required: true
+
+    - name: premium_model
+      type: llm-model-selector
+      label:
+        zh_Hans: 核心对话模型 (高质量模型)
+        en_US: Premium Chat Model
+      description:
+        zh_Hans: 决定回复时使用的模型，推荐使用 claude-3.5-sonnet 或 gpt-4o
+        en_US: For the model used when deciding to reply, it is recommended to use claude-3.5-sonnet or gpt-4o.
+      required: true
+
+    - name: reply_threshold
+      type: float
+      label:
+        zh_Hans: 回复阈值 (0-1)
+        en_US: Reply threshold (0-1)
+      default: 0.6
+      description:
+        zh_Hans: 只有当小模型给出的回复意愿高于此值时，才会真正回复。可简单理解为发言频率的高低，数值越低发言频率越高。
+        en_US: A reply will only be made when the willingness score given by the small model exceeds this value.
+    - name: persona_prompt
+      type: text
+      label:
+        zh_Hans: 人格设定 (Prompt)
+      default: "你是一个性格傲娇但心软的程序员，说话简洁，偶尔会用颜文字。"
+    - name: bot_name
+      type: string
+      label:
+        zh_Hans: 机器人的名字
+        en_US: Bot's name
+      default: "狗二蛋"
+      description:
+        zh_Hans: 机器人自称的主要名字，例如“狗二蛋”
+        en_US: The main name the bot calls itself, e.g., "Gourdain"
+    - name: bot_aliases
+      type: array[string]
+      label:
+        zh_Hans: 机器人的其他昵称
+        en_US: Bot's aliases
+      default: ["狗蛋", "王狗蛋", "狗蛋王"]
+      description:
+        zh_Hans: 群友可能会叫机器人的其他名字，每行一个
+        en_US: Other names that group members might call the bot, one per line    
+    - name: filter_mode
+      type: select
+      label:
+        zh_Hans: 群聊过滤模式
+      default: "whitelist"
+      options:
+        - name: "whitelist"
+          label: { zh_Hans: "白名单 (仅在下方列表中的群运行)" }
+        - name: "blacklist"
+          label: { zh_Hans: "黑名单 (列表中的群不运行)" }
+    - name: target_groups
+      type: array[string]
+      label:
+        zh_Hans: 群号列表
+      description:
+        zh_Hans: 每行输入一个群号
+      default: []
+    - name: surprise_probability
+      type: float
+      label: { zh_Hans: "黑名单群随机插嘴概率" }
+      default: 0.000
+      description: { zh_Hans: "在普通群（黑名单内或白名单外）中，没被艾特也可能触发回复的概率。0.002 代表千分之二。（只是为了防止langbot主程序的随机概率失效而补充的，可以无视）" }
+  components:
+    EventListener:
+      fromDirs:
+        - path: components/event_listener/
+execution:
+  python:
+    path: main.py
+    attr: PersonaChatter
