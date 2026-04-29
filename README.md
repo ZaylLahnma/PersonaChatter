@@ -1,65 +1,94 @@
 # PersonaChatter
 
-Sneak a pseudo-human into the group chat! 
-A QQ group chat plugin that imitates human behavior, with anthropomorphic decision-making and fuzzy memory.
+Sneak a pseudo-human into the group chat!  
+A QQ group chat plugin that imitates human behavior, with anthropomorphic decision-making, fuzzy memory, and a vivid personality that evolves over time.
 
 ## ✨ Features
 
-- **Anthropomorphic Replies**: Generate natural spoken replies based on group atmosphere and user impressions.
-- **Fuzzy Memory**: Record group chat history (sliding window of 20 messages) and user impressions, with impressions dynamically updated by AI.
-- **User Impression System**: Store multiple nicknames, roles, titles, and custom tags for each user across different groups.
-- **Self Memory**: The bot possesses its own emotions and thoughts, which are updated through interactions.
-- **Group Summary & Tags**: Automatically summarize the group atmosphere and generate group tags (e.g., "Tech Geek", "Mischievous Brat").
-- **Whitelist/Blacklist Support**: Act only in specified groups, or allow random surprise replies in others.
+- **Anthropomorphic Replies**: Generates natural, conversational responses based on group atmosphere and personal impressions of each member—can tease, banter, or show attitude just like a real person.
+- **Fuzzy Memory**: Remembers recent chat history (sliding window) and keeps evolving impressions of each user, updated by AI as conversations go on.
+- **User Impression System**: Stores multiple nicknames, roles, titles, and custom tags for each user (like "chatterbox", "lurker", "meme lord").
+- **Self Memory**: The bot has its own mood and inner thoughts that change through interactions—it can be happy, bored, or annoyed just like anyone else.
+- **Group Summary & Tags**: Automatically summarizes the group’s vibe and generates tags (e.g., "tech group", "shitposting den", "gaming squad").
+- **Smart Sticker System**: Automatically catalogs frequently used images/stickers in the group, learns their context, and picks the right one to send when the moment calls for it.
+- **Image Understanding (Optional)**: When enabled, the bot can "see" and understand pictures sent by others, using that information to craft better replies.
+- **User-specific Tweaks**: Customize how the bot reacts to a specific person—boost or lower its willingness to reply, and inject special instructions like "roast this person relentlessly."
+- **Annoyance Quit**: If the bot detects that someone is genuinely angry or fed up with it, it can choose to shut up and avoid further trouble (optional).
+- **Auto Split Long Replies**: Long replies are automatically broken into multiple short messages sent one after another, mimicking real human typing.
+- **Whitelist/Blacklist Support**: Only active in groups you choose, with optional random surprise replies in other groups.
+- **Group Nickname Fetching**: Automatically grabs members' group nicknames so it can address them naturally.
 
 ## 🔧 Configuration
 
-The plugin is configured via the LangBot WebUI or the `manifest.yaml` file. The main configuration items are as follows:
+The plugin is configured via the LangBot WebUI or `manifest.yaml`. Main settings:
 
-| Configuration Item | Type | Description | Default Value |
-|--------------------|------|-------------|---------------|
-| `cheap_model` | LLM Model | Small model for decision-making and summarization | (Required) |
-| `premium_model` | LLM Model | Large model for generating replies | (Required) |
-| `persona_prompt` | Text | The bot's personality setting | "You are a tsundere but soft-hearted programmer..." |
-| `bot_name` | String | The bot's primary name | "Dog Egg" |
-| `bot_aliases` | Array of Strings | Other nicknames for the bot | ["Dog Second Egg"] |
-| `reply_threshold` | Float | Reply willingness threshold (0-1) | 0.6 |
-| `filter_mode` | Select | `whitelist` or `blacklist` | `whitelist` |
-| `target_groups` | Array of Integers | List of target group IDs | [] |
-| `surprise_probability` | Float | Probability of random reply in non-whitelisted groups | 0.002 |
+| Setting | Type | What it does | Default |
+|--------|------|-------------|---------|
+| `API Mode` | Select | Use LangBot's unified model or call APIs directly | `langbot` |
+| `Filtering & Summary Model` | LLM | Small, fast model for deciding whether to reply and summarizing | (Required) |
+| `Core Chat Model` | LLM | Large model that actually writes the bot's replies | (Required) |
+| `Filter Model API Config*` | Strings | API address, key, model name for direct mode | ( / ) |
+| `Chat Model API Config` | Strings | API address, key, model name for direct mode | ( / ) |
+| `Reply Threshold (0-1)` | Float | How willing the bot is to reply; lower = chattier | 0.6 |
+| `Persona Prompt` | Text | The bot's entire personality and way of speaking | "You are a tsundere but soft-hearted worker..." |
+| `Bot Name` | String | The bot's main name | "Cuihua" |
+| `Bot Aliases` | String list | Other names people might call it, one per line | ["Wang Cuihua"] |
+| `Message Split Mode` | Select | `No split` or `Auto split` (sends long replies in chunks) | `No split` |
+| `Chat History Length` | Integer | How many recent messages per group the bot remembers | 20 |
+| `HTTP Service Port` | Integer | Port for fetching group nicknames via OneBot etc. | 3000 |
+| `Group Filter Mode` | Select | `whitelist` (only listed groups) or `blacklist` (all except listed) | `whitelist` |
+| `Target Group IDs` | Integer list | The group IDs to apply the filter mode to | [] |
+| `Show Debug Logs` | Boolean | Print the bot's internal decision process to console | On |
+| `Surprise Reply Probability` | Float | Tiny chance to reply in non‑whitelisted groups | 0.002 |
+| `Enable Image Understanding` | Boolean | Let the bot see and describe images to inform its replies | Off |
+| `Vision Model` | LLM | Multimodal model for image understanding (LangBot mode) | Optional, falls back to filter model |
+| `Vision API Config` | Strings | API address, key, and model name for direct mode | ( / ) |
+| `Sticker Send Probability` | Float | When the bot wants to send a sticker but no perfect match, chance to send a random one from its library | 0.15 |
+| `User-specific Tweaks` | Text list | Per-user adjustments: `QQ:score_delta:instruction` | [] |
+| `Annoyance Quit` | Boolean | If on, stop replying when someone seems truly pissed; off = ignore | Off |
 
-> **Note**: `cheap_model` and `premium_model` need to be pre-configured in LangBot.
+> **Tips**:
+> - The two main models must be set up in LangBot first.
+> - If using "Direct API" mode, you’ll need to provide all API endpoints and keys yourself.
+> - For group nickname fetching, enable the HTTP server in your OneBot framework and set the same port number here.
+> - Image understanding requires a multimodal model (e.g., gpt-4o, claude-3.5-sonnet).
+> - User-specific tweak example: `123456789:0.3:keep roasting him` makes the bot more eager to reply to that user and adds the instruction to its prompt.
 
 ## 📝 Usage
 
-- The plugin works automatically in active groups; no additional commands are needed.
-- Control which groups the plugin is active in by modifying the whitelist/blacklist settings.
-- The bot autonomously decides whether to reply and when to speak proactively based on the group chat content.
+- Once installed and enabled, the plugin works automatically—no commands needed.
+- Control which groups it runs in via whitelist/blacklist.
+- The bot decides on its own whether to speak, what to say, and when to jump in, based on the chat context, group atmosphere, and what it “knows” about each person.
+- When “Auto split” is on, long messages are broken into multiple short ones sent in sequence, like a real person typing.
+- The sticker system is fully automatic: images that are used repeatedly in the group get collected, analyzed for context, and later the bot picks fitting ones on the fly. You can manually edit the `emoji_library.json` file in the plugin’s data folder to fine‑tune descriptions and keywords.
+- Use the “User-specific Tweaks” to make the bot more (or less) responsive to certain people, or to give it special instructions for interacting with them.
 
 ## 🚧 Current Limitations
 
-- **QQ group only:** Currently only works in QQ group chats; private chats and other platforms are not supported.
-- **Cannot fetch group card/group name:**  Due to technical limitations, the plugin cannot retrieve users' custom group cards or group names.
-- **Cannot parse forwarded messages, images, videos, stickers, or voice messages:**  The plugin currently does not support reading combined forwarded messages or multimedia content. Reading chat history and images is planned for future updates.
-- **Cannot claim red packets:**  The plugin does not support any red packet interactions.
-- **Cannot send voice, video, images, or stickers:**  Currently cannot actively send multimedia messages. Sending images and stickers may be considered in the future.
-- **Low repetition behavior:** Due to the nature of LLMs, the plugin is less inclined to repeat messages like a human might. You can try to encourage this behavior in the persona prompt.
+- **QQ groups only**: This plugin currently only works in QQ group chats—no private chats or other platforms.
+- **Vision depends on model**: Image understanding requires a multimodal model that actually supports it.
+- **No forwarded message, video, or voice parsing**: Merged forwarded messages, videos, and voice messages are not understood (plain images and stickers are supported).
+- **No red packets**: The bot will not and cannot interact with red packets.
+- **No voice/video sending**: Only text and sticker images can be sent; voice and video messages are not supported.
+- **Low repetition tendency**: LLMs rarely repeat messages like a human “copy‑paste” bot—you can nudge this behavior in the persona prompt if desired.
 
 ## ⚠️ Important Notes
 
-- **LangBot Main Program Commands No Longer Effective**  
-  Commands from the LangBot main program, such as `!reset`, do not affect this plugin's operation. To completely disable the plugin in a specific group, you must remove the group ID from the plugin's whitelist (or add it to the blacklist), or disable the plugin entirely.
+- **LangBot main program commands no longer work**  
+  Commands like `!reset` from the LangBot core do not affect this plugin. To completely stop the plugin in a group, you must remove it from the whitelist (or add to blacklist) or disable the plugin.
 
-- **Model & Prompt Risks**  
-  The plugin's output depends entirely on the configured model and personality prompt (`persona_prompt`). Inappropriate prompts or model choices may lead to unpredictable replies or even undesirable content.  
-  Please conduct thorough testing before official use, choose models carefully, and ensure the prompt content aligns with your expectations.
+- **Model & prompt risks**  
+  The output depends entirely on the model and personality prompt you configure. Bad prompts or model choices can lead to unpredictable or inappropriate replies. Always test thoroughly and choose responsible prompts.
 
-- **Concurrency Risks**  
-  This plugin performs numerous model calls and memory read/write operations in active groups, resulting in high concurrency. Adding too many groups simultaneously may cause response delays or timeouts. It is recommended to test with a small number of groups first and gradually expand after confirming stability. (Also, keep an eye on your wallet!)
+- **Concurrency risks**  
+  The plugin makes many API calls in active groups. Adding too many groups at once may cause delays, timeouts, or high API costs. Start small and scale up cautiously. (And keep an eye on your wallet!)
 
-## 🙏 ??
+- **Privacy & data**  
+  The bot collects chat messages, nicknames, tags, and user profiles, storing them locally in the plugin’s data directory. Make sure this complies with your local regulations and keep the data secure.
 
-- This plugin was developed under the guidance of Artificial Intelligence, with the assistance of Unintelligent Author.
+## 🙏 Acknowledgments
+
+- This plugin was created under the guidance of Artificial Intelligence, with the kind assistance of an Unintelligent Author.
 
 ## 📄 License
 

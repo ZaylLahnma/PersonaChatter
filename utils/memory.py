@@ -3,8 +3,9 @@ import os
 from typing import Optional, Dict, Any
 
 class FuzzyMemory:
-    def __init__(self, data_dir="data"):
+    def __init__(self, data_dir="data", max_history_messages=20):
         self.data_dir = data_dir
+        self.max_history_messages = max_history_messages
         if not os.path.exists(data_dir):
             os.makedirs(data_dir)
         
@@ -48,7 +49,7 @@ class FuzzyMemory:
         
         logs = all_logs.get(group_id, [])
         logs.append(f"{sender_name}: {content}")
-        if len(logs) >20:
+        if len(logs) > self.max_history_messages:
             logs.pop(0) # 模糊处理：丢弃旧记忆
         all_logs[group_id] = logs
         with open(self.log_path, 'w', encoding='utf-8') as f:
@@ -192,13 +193,33 @@ class FuzzyMemory:
         group_id = str(group_id)
         return data.get(group_id, {}).get("summary", "暂无群聊总结")
 
-    def update_group_summary(self, group_id: str, summary: str):
-        """更新群总结文本，保留标签"""
+    def get_group_atmosphere(self, group_id: str) -> str:
+        """获取群聊近期氛围，默认 casual"""
         data = self._load_json(self.group_summary_path, {})
-        group_id = str(group_id)
-        if group_id not in data:
-            data[group_id] = {"summary": "", "tags": {}}
-        data[group_id]["summary"] = summary
+        return data.get(str(group_id), {}).get("atmosphere", "casual")
+
+
+    def update_group_summary_and_atmosphere(self, group_id: str, summary: str, atmosphere: str):
+        """同时更新群总结和氛围"""
+        data = self._load_json(self.group_summary_path, {})
+        gid = str(group_id)
+        if gid not in data:
+            data[gid] = {"summary": "", "tags": {}, "atmosphere": "casual"}
+        data[gid]["summary"] = summary
+        # 验证氛围值合法性
+        if atmosphere in ["serious", "casual", "angry", "sad"]:
+            data[gid]["atmosphere"] = atmosphere
+        else:
+            data[gid]["atmosphere"] = "casual"
+        self._save_json(self.group_summary_path, data)
+
+    def update_group_summary(self, group_id: str, summary: str):
+        """兼容旧接口，只更新总结，氛围不变"""
+        data = self._load_json(self.group_summary_path, {})
+        gid = str(group_id)
+        if gid not in data:
+            data[gid] = {"summary": "", "tags": {}, "atmosphere": "casual"}
+        data[gid]["summary"] = summary
         self._save_json(self.group_summary_path, data)
 
     def get_group_tags(self, group_id: str) -> Dict[str, int]:

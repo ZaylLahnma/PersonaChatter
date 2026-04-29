@@ -3,10 +3,10 @@ kind: Plugin
 metadata:
   author: ZaylLahnma
   name: PersonaChatter
-  repository: ''
-  version: 0.1.0
+  repository: 'https://github.com/ZaylLahnma/PersonaChatter'
+  version: 0.1.1
   description:
-    en_US: 'Sneak a pseudo-human into the group chat! A QQ group chat plugin that imitates human behavior, with anthropomorphic decision-making and fuzzy memory.'
+    en_US: 'A QQ group chat plugin that imitates human behavior, with anthropomorphic decision-making and fuzzy memory.'
     zh_Hans: '偷偷把一个伪人塞进群里！一个模仿人类行为的QQ群聊天插件，具有拟人化决策和模糊记忆。'
   label:
     en_US: PersonaChatter
@@ -14,25 +14,217 @@ metadata:
   icon: assets/icon.svg  # replace in assets/icon.svg
 spec:
   config:
+    - name: api_mode
+      type: select
+      label:
+        zh_Hans: API 调用方式
+        en_US: API Mode
+      description:
+        zh_Hans: 选择使用 LangBot 统一模型调用，还是直接调用第三方 API（需自行配置）
+        en_US: Choose to use LangBot unified model or direct API call (requires your own configuration)
+      options:
+        - name: langbot
+          label: 
+            zh_Hans: LangBot 统一模型
+            en_US: LangBot Unified
+        - name: direct
+          label: 
+            zh_Hans: 直接调用 API
+            en_US: Direct API
+      default: langbot
+      required: true
+  
     - name: cheap_model
       type: llm-model-selector
       label:
-        zh_Hans: 过滤与总结模型 (小模型)
+        zh_Hans: 过滤与总结模型
         en_US: Filtering & Summary Model
       description:
-        zh_Hans: 用于判断是否回复以及总结记忆，推荐使用反应较快的模型。
-        en_US: For determining whether to reply and summarizing memories.
+        zh_Hans: 用于判断是否回复以及总结记忆，推荐使用 deepseek-v4-flash 、gemini-3.1-flash-lite、grok-4-fast或 gpt-4o-mini
+        en_US: For determining whether to reply and summarizing memories, it is recommended to use deepseek-v4-flash 、gemini-3.1-flash-lite、grok-4-fast or gpt-4o-mini.
       required: true
+      show_if:
+        field: api_mode
+        operator: eq
+        value: langbot
 
     - name: premium_model
       type: llm-model-selector
       label:
-        zh_Hans: 核心对话模型 (高质量模型)
+        zh_Hans: 核心对话模型
         en_US: Premium Chat Model
       description:
         zh_Hans: 决定回复时使用的模型，推荐使用 claude-3.5-sonnet 或 gpt-4o
         en_US: For the model used when deciding to reply, it is recommended to use claude-3.5-sonnet or gpt-4o.
       required: true
+      show_if:
+        field: api_mode
+        operator: eq
+        value: langbot
+
+     # 过滤模型直接调用配置
+    - name: cheap_direct_model_name
+      type: string
+      label:
+        zh_Hans: 过滤模型名称
+        en_US: Filter Model Name
+      description:
+        zh_Hans: 用于判断是否回复以及总结记忆，推荐使用 deepseek-v4-flash 、gemini-3.1-flash-lite、grok-4-fast或 gpt-4o-mini
+        en_US: For determining whether to reply and summarizing memories, it is recommended to use deepseek-v4-flash 、gemini-3.1-flash-lite、grok-4-fast or gpt-4o-mini.
+      required: false
+      show_if:
+        field: api_mode
+        operator: eq
+        value: direct
+        
+    - name: cheap_direct_api_base
+      type: string
+      label:
+        zh_Hans: 过滤模型 API 地址
+        en_US: Filter Model API Base URL
+      description:
+        zh_Hans: 当直接调用时，填写过滤模型的 API 端点，例如 https://api.openai.com/v1/chat/completions
+        en_US: Required when using direct mode, e.g., https://api.openai.com/v1/chat/completions
+      required: false
+      show_if:
+        field: api_mode
+        operator: eq
+        value: direct
+
+    - name: cheap_direct_api_key
+      type: string
+      label:
+        zh_Hans: 过滤模型 API 密钥
+        en_US: Filter Model API Key
+      description:
+        zh_Hans: 当直接调用时，填写过滤模型的 API 密钥
+        en_US: Required when using direct mode
+      required: false
+      show_if:
+        field: api_mode
+        operator: eq
+        value: direct
+
+    # 对话模型直接调用配置
+    - name: premium_direct_model_name
+      type: string
+      label:
+        zh_Hans: 对话模型名称
+        en_US: Premium Model Name
+      description:
+        zh_Hans: 决定回复时使用的模型，推荐使用 claude-3.5-sonnet 或 gpt-4o
+        en_US: For the model used when deciding to reply, it is recommended to use claude-3.5-sonnet or gpt-4o.
+      required: false
+      show_if:
+        field: api_mode
+        operator: eq
+        value: direct
+
+    - name: premium_direct_api_base
+      type: string
+      label:
+        zh_Hans: 对话模型 API 地址
+        en_US: Premium Model API Base URL
+      description:
+        zh_Hans: 当直接调用时，填写对话模型的 API 端点
+        en_US: Required when using direct mode
+      required: false
+      show_if:
+        field: api_mode
+        operator: eq
+        value: direct
+
+    - name: premium_direct_api_key
+      type: string
+      label:
+        zh_Hans: 对话模型 API 密钥
+        en_US: Premium Model API Key
+      description:
+        zh_Hans: 当直接调用时，填写对话模型的 API 密钥
+        en_US: Required when using direct mode
+      required: false
+      show_if:
+        field: api_mode
+        operator: eq
+        value: direct
+
+    # ---------- 图片理解 ----------
+    - name: vision_enabled
+      type: boolean
+      label:
+        zh_Hans: "启用图片理解"
+        en_US: "Enable Image Understanding"
+      description:
+        zh_Hans: "开启后，收到群图片时会先用专用模型进行客观描述，再供决策模型参考。关闭则忽略所有图片。"
+        en_US: "When enabled, images will be described by a dedicated vision model before decision making."
+      default: false
+
+    # ----- 仅当 api_mode == langbot 且 vision_enabled == true 时显示 -----
+    - name: vision_model
+      type: llm-model-selector
+      label:
+        zh_Hans: "图片理解模型 (LangBot)"
+        en_US: "Vision Model (LangBot)"
+      description:
+        zh_Hans: "用于理解图片的多模态模型。若不设置，则自动使用「过滤与总结模型」。"
+        en_US: "Multimodal model for image understanding. If not set, the 'Filtering & Summary Model' will be used."
+      required: false
+      show_if:
+        field: api_mode
+        operator: eq
+        value: langbot
+      show_if_extended:          # 二次条件：vision_enabled 必须为 true
+        - field: vision_enabled
+          operator: eq
+          value: true
+
+    # ----- 仅当 api_mode == direct 且 vision_enabled == true 时显示 -----
+    - name: vision_direct_model_name
+      type: string
+      label:
+        zh_Hans: "用于理解图片的多模态模型。若不填写，则自动使用「过滤与总结模型」。"
+        en_US: "Multimodal model for image understanding. If not set, the 'Filtering & Summary Model' will be used."
+      required: false
+      show_if:
+        field: api_mode
+        operator: eq
+        value: direct
+      show_if_extended:
+        - field: vision_enabled
+          operator: eq
+          value: true
+
+    - name: vision_direct_api_base
+      type: string
+      label:
+        zh_Hans: "图片识别模型 API 地址"
+        en_US: "Vision Model API Base URL"
+      description:
+        zh_Hans: "直接调用模式下，用于理解图片的 API 端点。"
+      required: false
+      show_if:
+        field: api_mode
+        operator: eq
+        value: direct
+      show_if_extended:
+        - field: vision_enabled
+          operator: eq
+          value: true
+
+    - name: vision_direct_api_key
+      type: string
+      label:
+        zh_Hans: "图片识别模型 API 密钥"
+        en_US: "Vision Model API Key"
+      required: false
+      show_if:
+        field: api_mode
+        operator: eq
+        value: direct
+      show_if_extended:
+        - field: vision_enabled
+          operator: eq
+          value: true
 
     - name: reply_threshold
       type: float
@@ -46,26 +238,94 @@ spec:
     - name: persona_prompt
       type: text
       label:
-        zh_Hans: 人格设定 (Prompt)
-      default: "你是一个性格傲娇但心软的程序员，说话简洁，偶尔会用颜文字。"
+        zh_Hans: 人格设定
+      default: "你是一个性格傲娇但心软的社畜打工人，利用上班时间高强度网上冲浪，说话简洁，有时候会用颜文字。"
     - name: bot_name
       type: string
       label:
         zh_Hans: 机器人的名字
         en_US: Bot's name
-      default: "狗二蛋"
+      default: "小花"
       description:
-        zh_Hans: 机器人自称的主要名字，例如“狗二蛋”
+        zh_Hans: 机器人自称的主要名字，例如“小花”
         en_US: The main name the bot calls itself, e.g., "Gourdain"
     - name: bot_aliases
       type: array[string]
       label:
         zh_Hans: 机器人的其他昵称
         en_US: Bot's aliases
-      default: ["狗蛋", "王狗蛋", "狗蛋王"]
+      default: ["翠花", "王翠花", "大花"]
       description:
         zh_Hans: 群友可能会叫机器人的其他名字，每行一个
         en_US: Other names that group members might call the bot, one per line    
+
+    - name: weak_emoji_probability
+      type: float
+      label:
+        zh_Hans: "表情包发送概率 (0-1)"
+        en_US: "emoji send probability (0-1)"
+      description:
+        zh_Hans: "当bot想发表情包但没有精确匹配的关键词时，随机发送一张任意表情包的概率。0 表示关闭随机发图，1 表示每次都发。"
+        en_US: "When the bot wants to send an emoji but no exact keyword match is found, the probability of sending a random emoji from its library."
+      default: 0.15
+      required: false
+    
+    - name: user_modifiers
+      type: array[string]
+      label:
+        zh_Hans: "用户特殊调整"
+        en_US: "User-specific modifiers"
+      description:
+        zh_Hans: |
+          每行一个用户，格式：QQ号:回复意愿加成:特殊指令
+          例如：123456:0.3:抓着喷这个人不要停
+          回复意愿加成（如0.3或-0.6）会直接加到模型输出的意愿分数上，特殊指令会加入到对该用户的提示词中。
+        en_US: "Format per line: QQ:score_delta:instruction. Example: 123456:0.3:Keep roasting him"
+      default: []
+
+    - name: split_mode
+      type: select
+      label:
+        zh_Hans: "消息分段发送模式"
+        en_US: "Message Split Mode"
+      default: "none"
+      options:
+        - name: "none"
+          label: { zh_Hans: "不切分", en_US: "No split" }
+        - name: "auto"
+          label: { zh_Hans: "自动切分", en_US: "Auto" }
+      description:
+        zh_Hans: "动切分模式下，AI 会根据内容长度和语境自行判断是否将回复分成多条消息发送，避免单条消息过长，使其更接近真人。"
+        en_US: "In auto mode, the AI decides whether to split long replies into multiple messages based on length and context."
+    - name: annoyed_block_enabled
+      type: boolean
+      label:
+        zh_Hans: "恼怒免打扰"
+        en_US: "Annoyed block"
+      description:
+        zh_Hans: "开启后，如果判断群友的情绪为恼怒，会停止回复并暂时减少与该用户的互动；关闭后则忽略恼怒判定，照常回复。（由于AI对人类情绪误判比较严重，除非严肃场合否则不建议打开此功能）"
+        en_US: "If enabled, stop replying when a user is truly annoyed; if disabled, ignore annoyed detection."
+      default: false
+    - name: max_history_messages
+      type: integer
+      label:
+        zh_Hans: "群聊历史记忆条数"
+        en_US: "Group Chat History Messages"
+      description:
+        zh_Hans: "机器人能记住的每个群最近的消息数量。数值越大记忆越多，但会增加上下文长度和 API 消耗。建议 10-50 之间。"
+        en_US: "Number of recent messages per group the bot remembers. Larger values provide more context but increase token usage. Recommended range 10-50."
+      default: 20
+      required: true
+    - name: http_port
+      type: integer
+      label:
+        zh_Hans: "HTTP 服务端口"
+        en_US: "HTTP Service Port"
+      description:
+        zh_Hans: "用于获取用户群名片（群昵称） HTTP 服务端口（例如 OneBot 的端口），在onebot等第三方框架内打开HTTP服务端，启动并输入与下方相同的自定义端口号"
+        en_US: "HTTP service port for getting group member card and group info (e.g., OneBot port)"
+      default: 3000
+      required: true
     - name: filter_mode
       type: select
       label:
@@ -83,11 +343,22 @@ spec:
       description:
         zh_Hans: 每行输入一个群号
       default: []
+      
+    - name: debug_log
+      type: boolean
+      label:
+        zh_Hans: "显示调试日志"
+        en_US: "Show Debug Logs"
+      description:
+        zh_Hans: "勾选后会在控制台输出决策模型返回的原始文本和过滤后的回复内容（ps.偷看机器人心声）"
+        en_US: "When checked, print raw decision model response and filtered reply text to console"
+      default: true
+
     - name: surprise_probability
       type: float
       label: { zh_Hans: "黑名单群随机插嘴概率" }
-      default: 0.000
-      description: { zh_Hans: "在普通群（黑名单内或白名单外）中，没被艾特也可能触发回复的概率。0.002 代表千分之二。（只是为了防止langbot主程序的随机概率失效而补充的，可以无视）" }
+      default: 0.002
+      description: { zh_Hans: "在普通群（黑名单内或白名单外）中，没被艾特也可能触发回复的概率（0-1）。0.002 代表千分之二。" }
   components:
     EventListener:
       fromDirs:
